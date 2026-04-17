@@ -17,7 +17,7 @@ function Navbar() {
               className="d-inline-block align-top me-3"
               alt="Logo"
             />
-            SignLingua
+            LinguaConnect
           </Link>
           <button
             className="navbar-toggler navbar-toggler-right"
@@ -39,12 +39,12 @@ function Navbar() {
               </li>
               <li className="nav-item">
                 <Link to="/sign-kit/convert" className="nav-link">
-                  Story
+                  Translate
                 </Link>
               </li>
               <li className="nav-item">
                 <Link to="/sign-kit/learn-sign" className="nav-link">
-                  Learn Sign
+                  Learn
                 </Link>
               </li>
               <li className="nav-item">
@@ -55,11 +55,6 @@ function Navbar() {
               <li className="nav-item">
                 <Link to="/sign-kit/chat" className="nav-link">
                   AI Chat
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/sign-kit/games" className="nav-link">
-                  Games
                 </Link>
               </li>
               <li className="nav-item">

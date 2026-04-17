@@ -9,17 +9,12 @@ import {
 import Convert from "./Pages/Convert";
 import Home from "./Pages/Home";
 import LearnSign from "./Pages/LearnSign";
-import Video from "./Pages/Video";
 import Navbar from "./Components/Navbar";
-import CreateVideo from "./Pages/CreateVideo";
 import Footer from "./Components/Footer";
-import Videos from "./Pages/Videos";
 import Feedback from "./Pages/Feedback";
-import SignLanguageDetector from "./Pages/Sign";
 import Detect from "./Pages/Detect";
 import LoginPage from "./Pages/Login";
 import SignupPage from "./Pages/SignUp";
-import Games from "./Pages/Games";
 
 import ChatTranslation from "./Pages/ChatTranslation";
 
@@ -36,12 +31,8 @@ function AppContent() {
         <Route exact path="/sign-kit/convert" element={<Convert />} />
         <Route exact path="/sign-kit/chat" element={<ChatTranslation />} />
         <Route exact path="/sign-kit/learn-sign" element={<LearnSign />} />
-        <Route exact path="/sign-kit/all-videos" element={<Videos />} />
-        <Route exact path="/sign-kit/video/:videoId" element={<Video />} />
-        <Route exact path="/sign-kit/create-video" element={<CreateVideo />} />
         <Route exact path="/sign-kit/feedback" element={<Feedback />} />
         <Route exact path="/sign-kit/detect" element={<Detect />} />
-        <Route exact path="/sign-kit/games" element={<Games />} />
         <Route exact path="/signup" element={<SignupPage />} />
         <Route path="*" element={<LoginPage />} />
       </Routes>

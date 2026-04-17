@@ -12,14 +12,14 @@ function Intro() {
             <div className="section-divider">
               <div className="divider-line"></div>
               <div className="divider-icon">
-                <i className="fas fa-hand-peace"></i>
+                <i className="fas fa-comments"></i>
               </div>
               <div className="divider-line"></div>
             </div>
             <p className="section-description">
-              A comprehensive Indian Sign Language toolkit designed with both
-              beauty and functionality in mind. Our minimalist interface houses
-              powerful features that make working with ISL intuitive and
+              A comprehensive AI-powered chat toolkit designed with both
+              beauty and functionality in mind. Our intelligent interface houses
+              powerful features that make multilingual communication intuitive and
               effective.
               <span className="highlight-text">
                 {" "}

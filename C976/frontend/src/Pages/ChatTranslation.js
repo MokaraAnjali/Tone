@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Send, Volume2, Languages, Settings, Sparkles, Video, VideoOff, AlertCircle, Camera, Square, CircleDot } from 'lucide-react';
+import { Mic, MicOff, Send, Volume2, Languages, Settings, Sparkles, Video, VideoOff, AlertCircle, Camera, Square, CircleDot, Trash2, History, BarChart3, Flag } from 'lucide-react';
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 import axios from 'axios';
 import Webcam from 'react-webcam';
@@ -61,10 +61,7 @@ const inferTone = (text, fallbackTone) => {
     }
   }
 
-  if (normalizedText.includes('?')) {
-    return 'Professional';
-  }
-
+  // Don't override the selected tone for questions - use the fallback
   return fallbackTone;
 };
 
@@ -279,6 +276,15 @@ const ChatTranslation = () => {
     assertiveness_level: 0,
     simplification_preference: 'low',
   });
+  const [activeTab, setActiveTab] = useState('chat');
+  const [messageHistory, setMessageHistory] = useState([]);
+  const [stats, setStats] = useState({
+    totalMessages: 0,
+    tones: {},
+    languages: {},
+    emotions: {},
+    inputModes: {},
+  });
 
   const messagesEndRef = useRef(null);
   const webcamRef = useRef(null);
@@ -319,13 +325,73 @@ const ChatTranslation = () => {
   }, [messages, isTranslating]);
 
   useEffect(() => {
+    const savedHistory = localStorage.getItem('chatHistory');
+    if (savedHistory) {
+      setMessageHistory(JSON.parse(savedHistory));
+    }
+  }, []);
+
+  useEffect(() => {
+    const computeStats = (msgs) => {
+      const newStats = {
+        totalMessages: msgs.length,
+        tones: {},
+        languages: {},
+        emotions: {},
+        inputModes: {},
+      };
+      msgs.forEach(msg => {
+        newStats.tones[msg.tone] = (newStats.tones[msg.tone] || 0) + 1;
+        newStats.languages[msg.originalLang] = (newStats.languages[msg.originalLang] || 0) + 1;
+        newStats.emotions[msg.emotion] = (newStats.emotions[msg.emotion] || 0) + 1;
+        newStats.inputModes[msg.inputMode] = (newStats.inputModes[msg.inputMode] || 0) + 1;
+      });
+      setStats(newStats);
+    };
+    computeStats(messageHistory);
+  }, [messageHistory]);
+
+  const clearChat = () => {
+    setMessages([messages[0]]); // Keep the initial message
+  };
+
+  const clearMeetingNotes = () => {
+    setMeetingTranscript([]);
+  };
+
+  const getPriorityOrder = (emotion) => {
+    const priorities = { 'Urgent ⚠️': 1, 'Empathetic 😔': 2, 'Happy 😊': 3, 'Curious 🤔': 4 };
+    return priorities[emotion] || 5;
+  };
+
+  const getPrioritizedMessages = () => {
+    return [...messageHistory].sort((a, b) => getPriorityOrder(a.emotion) - getPriorityOrder(b.emotion));
+  };
+
+  const renderStatBars = (entries, total) => {
+    return entries.map(([label, count]) => {
+      const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
+      return (
+        <div key={label} className="graph-row">
+          <div className="graph-label">
+            <span>{label}</span>
+            <span>{count}</span>
+          </div>
+          <div className="graph-bar">
+            <div className="graph-fill" style={{ width: `${percentage}%` }} />
+          </div>
+        </div>
+      );
+    });
+  };
+
+  useEffect(() => {
     if (!transcript) {
       return;
     }
 
     setInputText(transcript);
     setDetectedEmotion(detectEmotion(transcript));
-    setSelectedTone((currentTone) => inferTone(transcript, currentTone));
 
     if (meetingMode) {
       setMeetingTranscript((previous) => {
@@ -529,7 +595,7 @@ const ChatTranslation = () => {
       return;
     }
 
-    const messageTone = inferTone(currentInput, selectedTone);
+    const messageTone = selectedTone;
     const messageEmotion = detectEmotion(currentInput);
     const inputMode = listening ? 'voice' : isDetectingSign ? 'sign' : 'text';
     const adaptiveSignals = buildConversationSignals({
@@ -588,6 +654,13 @@ const ChatTranslation = () => {
     };
 
     setMessages((previous) => [...previous, botReply]);
+
+    // Save to history
+    setMessageHistory((prev) => {
+      const newHistory = [...prev, userMessage, botReply];
+      localStorage.setItem('chatHistory', JSON.stringify(newHistory));
+      return newHistory;
+    });
 
     if (!llmResult.translationVerified) {
       const targetMeta = getLanguageMeta(targetLang);
@@ -772,14 +845,37 @@ const ChatTranslation = () => {
               <Sparkles className="sparkle-icon" size={24} />
             </div>
             <div>
-              <h2>Multimodal LLM Live Chat</h2>
-              <p>Real-time translation, better tone handling, and cleaner conversation flow</p>
+              <h2>LinguaConnect AI Chat</h2>
+              <p>Real-time translation, tone intelligence, and adaptive conversation clarity.</p>
             </div>
           </div>
-          <button type="button" className="settings-toggle" onClick={() => setShowSettings((open) => !open)}>
-            <Settings size={24} />
-          </button>
+          <div className="header-actions">
+            <button type="button" className="clear-btn" onClick={clearChat} title="Clear Chat">
+              <Trash2 size={16} /> Clear Chat
+            </button>
+            <button type="button" className="clear-btn" onClick={clearMeetingNotes} title="Clear Meeting Notes">
+              <Trash2 size={16} /> Clear Notes
+            </button>
+            <button type="button" className="settings-toggle" onClick={() => setShowSettings((open) => !open)}>
+              <Settings size={24} />
+            </button>
+          </div>
         </header>
+
+        <div className="tabs">
+          <button type="button" className={`tab ${activeTab === 'chat' ? 'active' : ''}`} onClick={() => setActiveTab('chat')}>
+            <Sparkles size={16} /> Chat
+          </button>
+          <button type="button" className={`tab ${activeTab === 'history' ? 'active' : ''}`} onClick={() => setActiveTab('history')}>
+            <History size={16} /> History
+          </button>
+          <button type="button" className={`tab ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
+            <BarChart3 size={16} /> Statistics
+          </button>
+          <button type="button" className={`tab ${activeTab === 'priorities' ? 'active' : ''}`} onClick={() => setActiveTab('priorities')}>
+            <Flag size={16} /> Priorities
+          </button>
+        </div>
 
         <div className="messages-list">
           <div className="meeting-panel">
@@ -870,164 +966,298 @@ const ChatTranslation = () => {
             </div>
           </div>
 
-          {messages.map((message) => (
-            <div key={message.id} className={`message-wrapper ${message.sender}`}>
-              <div className="message-bubble">
-                <div className="message-meta">
-                  <span>{message.sender === 'user' ? 'You' : 'AI Translation'}</span>
-                  <span>{message.inputMode}</span>
-                </div>
-
-                {message.sender === 'user' ? (
-                  <div className="original-text">{message.text}</div>
-                ) : (
-                  <div className="translated-block">
-                    <div className="source-text">
-                      <div className="translation-badge">
-                        <Languages size={12} /> Source ({message.originalLang.split('-')[0]})
-                      </div>
-                      <p>{message.text}</p>
+          {activeTab === 'chat' && (
+            <>
+              {messages.map((message) => (
+                <div key={message.id} className={`message-wrapper ${message.sender}`}>
+                  <div className="message-bubble">
+                    <div className="message-meta">
+                      <span>{message.sender === 'user' ? 'You' : 'AI Translation'}</span>
+                      <span>{message.inputMode}</span>
                     </div>
-                    <div className="translated-text">
-                      <div className="translation-badge">
-                        <Languages size={12} /> Translated ({message.targetLang.split('-')[0]})
+
+                    {message.sender === 'user' ? (
+                      <div className="original-text">{message.text}</div>
+                    ) : (
+                      <div className="translated-block">
+                        <div className="source-text">
+                          <div className="translation-badge">
+                            <Languages size={12} /> Source ({message.originalLang.split('-')[0]})
+                          </div>
+                          <p>{message.text}</p>
+                        </div>
+                        <div className="translated-text">
+                          <div className="translation-badge">
+                            <Languages size={12} /> Translated ({message.targetLang.split('-')[0]})
+                          </div>
+                          <p>{message.translatedText}</p>
+                        </div>
                       </div>
-                      <p>{message.translatedText}</p>
+                    )}
+
+                    <div className="message-footer">
+                      <span className="emotion-tag">{message.emotion}</span>
+                      <span className="tone-tag">{message.tone}</span>
+                      {message.sender === 'bot' && (
+                        <span className={`translation-state ${message.translationVerified ? 'ok' : 'warn'}`}>
+                          {message.translationVerified ? 'Target language detected' : 'Target language unclear'}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="speak-btn"
+                        disabled={!hasVoiceForLanguage(message.sender === 'user' ? message.originalLang : message.targetLang)}
+                        title={
+                          hasVoiceForLanguage(message.sender === 'user' ? message.originalLang : message.targetLang)
+                            ? (
+                              BACKEND_TTS_LANGUAGES.has(getLanguageMeta(message.sender === 'user' ? message.originalLang : message.targetLang).shortCode)
+                                ? 'Listen using backend audio'
+                                : 'Listen to this message'
+                            )
+                            : `No installed voice for ${getLanguageMeta(message.sender === 'user' ? message.originalLang : message.targetLang).name}`
+                        }
+                        onClick={() =>
+                          speak(
+                            message.sender === 'user' ? message.text : message.translatedText,
+                            message.sender === 'user' ? message.originalLang : message.targetLang,
+                            message.tone
+                          )
+                        }
+                      >
+                        <Volume2 size={14} />
+                      </button>
+                    </div>
+
+                    {message.sender === 'bot' && message.appliedControls && (
+                      <div className="applied-controls">
+                        <span className="control-chip">Tone: {message.appliedControls.tone || message.tone}</span>
+                        <span className="control-chip">Load: {message.appliedControls.cognitive_load || 'low'}</span>
+                        <span className="control-chip">Assert: {getAssertivenessLabel(message.appliedControls.assertiveness_level ?? 0)}</span>
+                        <span className="control-chip">Relation: {message.appliedControls.relationship_state || 'stranger'}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+
+              {isTranslating && (
+                <div className="message-wrapper bot">
+                  <div className="message-bubble typing">
+                    <div className="dot"></div>
+                    <div className="dot"></div>
+                    <div className="dot"></div>
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </>
+          )}
+
+          {activeTab === 'history' && (
+            <div className="tab-content">
+              <h3>Chat History</h3>
+              {messageHistory.length ? (
+                messageHistory.map((message) => (
+                  <div key={message.id} className={`message-wrapper ${message.sender}`}>
+                    <div className="message-bubble">
+                      <div className="message-meta">
+                        <span>{message.sender === 'user' ? 'You' : 'AI Translation'}</span>
+                        <span>{message.inputMode}</span>
+                      </div>
+                      {message.sender === 'user' ? (
+                        <div className="original-text">{message.text}</div>
+                      ) : (
+                        <div className="translated-block">
+                          <div className="source-text">
+                            <div className="translation-badge">
+                              <Languages size={12} /> Source ({message.originalLang.split('-')[0]})
+                            </div>
+                            <p>{message.text}</p>
+                          </div>
+                          <div className="translated-text">
+                            <div className="translation-badge">
+                              <Languages size={12} /> Translated ({message.targetLang.split('-')[0]})
+                            </div>
+                            <p>{message.translatedText}</p>
+                          </div>
+                        </div>
+                      )}
+                      <div className="message-footer">
+                        <span className="emotion-tag">{message.emotion}</span>
+                        <span className="tone-tag">{message.tone}</span>
+                      </div>
                     </div>
                   </div>
-                )}
-
-                <div className="message-footer">
-                  <span className="emotion-tag">{message.emotion}</span>
-                  <span className="tone-tag">{message.tone}</span>
-                  {message.sender === 'bot' && (
-                    <span className={`translation-state ${message.translationVerified ? 'ok' : 'warn'}`}>
-                      {message.translationVerified ? 'Target language detected' : 'Target language unclear'}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="speak-btn"
-                    disabled={!hasVoiceForLanguage(message.sender === 'user' ? message.originalLang : message.targetLang)}
-                    title={
-                      hasVoiceForLanguage(message.sender === 'user' ? message.originalLang : message.targetLang)
-                        ? (
-                          BACKEND_TTS_LANGUAGES.has(getLanguageMeta(message.sender === 'user' ? message.originalLang : message.targetLang).shortCode)
-                            ? 'Listen using backend audio'
-                            : 'Listen to this message'
-                        )
-                        : `No installed voice for ${getLanguageMeta(message.sender === 'user' ? message.originalLang : message.targetLang).name}`
-                    }
-                    onClick={() =>
-                      speak(
-                        message.sender === 'user' ? message.text : message.translatedText,
-                        message.sender === 'user' ? message.originalLang : message.targetLang,
-                        message.tone
-                      )
-                    }
-                  >
-                    <Volume2 size={14} />
-                  </button>
-                </div>
-
-                {message.sender === 'bot' && message.appliedControls && (
-                  <div className="applied-controls">
-                    <span className="control-chip">Tone: {message.appliedControls.tone || message.tone}</span>
-                    <span className="control-chip">Load: {message.appliedControls.cognitive_load || 'low'}</span>
-                    <span className="control-chip">Assert: {getAssertivenessLabel(message.appliedControls.assertiveness_level ?? 0)}</span>
-                    <span className="control-chip">Relation: {message.appliedControls.relationship_state || 'stranger'}</span>
-                  </div>
-                )}
-              </div>
+                ))
+              ) : (
+                <p>No history yet.</p>
+              )}
             </div>
-          ))}
+          )}
 
-          {isTranslating && (
-            <div className="message-wrapper bot">
-              <div className="message-bubble typing">
-                <div className="dot"></div>
-                <div className="dot"></div>
-                <div className="dot"></div>
+          {activeTab === 'stats' && (
+            <div className="tab-content stats-panel">
+              <h3>Statistics</h3>
+              <div className="stats-grid">
+                <div className="stat-card">
+                  <h4>Total Messages</h4>
+                  <p className="stat-total">{stats.totalMessages}</p>
+                </div>
+                <div className="stat-card">
+                  <h4>Tones Used</h4>
+                  {Object.entries(stats.tones).length ? (
+                    <div className="stat-list">
+                      {renderStatBars(Object.entries(stats.tones), stats.totalMessages)}
+                    </div>
+                  ) : (
+                    <p>No tones recorded yet.</p>
+                  )}
+                </div>
+                <div className="stat-card">
+                  <h4>Languages</h4>
+                  {Object.entries(stats.languages).length ? (
+                    <div className="stat-list">
+                      {renderStatBars(Object.entries(stats.languages), stats.totalMessages)}
+                    </div>
+                  ) : (
+                    <p>No language data yet.</p>
+                  )}
+                </div>
+                <div className="stat-card">
+                  <h4>Emotions</h4>
+                  {Object.entries(stats.emotions).length ? (
+                    <div className="stat-list">
+                      {renderStatBars(Object.entries(stats.emotions), stats.totalMessages)}
+                    </div>
+                  ) : (
+                    <p>No emotions detected yet.</p>
+                  )}
+                </div>
+                <div className="stat-card">
+                  <h4>Input Modes</h4>
+                  {Object.entries(stats.inputModes).length ? (
+                    <div className="stat-list">
+                      {renderStatBars(Object.entries(stats.inputModes), stats.totalMessages)}
+                    </div>
+                  ) : (
+                    <p>No input modes yet.</p>
+                  )}
+                </div>
               </div>
             </div>
           )}
 
-          <div ref={messagesEndRef} />
+          {activeTab === 'priorities' && (
+            <div className="tab-content">
+              <h3>Priority Messages (Urgent First)</h3>
+              {getPrioritizedMessages().map((message) => (
+                <div key={message.id} className={`message-wrapper ${message.sender}`}>
+                  <div className="message-bubble">
+                    <div className="message-meta">
+                      <span>{message.sender === 'user' ? 'You' : 'AI Translation'}</span>
+                      <span>{message.inputMode}</span>
+                    </div>
+                    {message.sender === 'user' ? (
+                      <div className="original-text">{message.text}</div>
+                    ) : (
+                      <div className="translated-block">
+                        <div className="source-text">
+                          <div className="translation-badge">
+                            <Languages size={12} /> Source ({message.originalLang.split('-')[0]})
+                          </div>
+                          <p>{message.text}</p>
+                        </div>
+                        <div className="translated-text">
+                          <div className="translation-badge">
+                            <Languages size={12} /> Translated ({message.targetLang.split('-')[0]})
+                          </div>
+                          <p>{message.translatedText}</p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="message-footer">
+                      <span className="emotion-tag">{message.emotion}</span>
+                      <span className="tone-tag">{message.tone}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        <footer className="chat-input-area">
-          <div className="input-toolbar">
-            <div className="active-settings">
-              <span>{sourceMeta.flag} {sourceMeta.name}</span>
-              <span className="sep">-></span>
-              <span>{targetMeta.flag} {targetMeta.name}</span>
-              <span className="sep">|</span>
-              <span>Tone: {selectedTone}</span>
-              <span className="sep">|</span>
-              <span>Emotion: {detectedEmotion}</span>
+        {activeTab === 'chat' && (
+          <footer className="chat-input-area">
+            <div className="input-toolbar">
+              <div className="active-settings">
+                <span>{sourceMeta.flag} {sourceMeta.name}</span>
+                <span className="sep">-></span>
+                <span>{targetMeta.flag} {targetMeta.name}</span>
+                <span className="sep">|</span>
+                <span>Tone: {selectedTone}</span>
+                <span className="sep">|</span>
+                <span>Emotion: {detectedEmotion}</span>
+              </div>
             </div>
-          </div>
 
-          {!browserSupportsSpeechRecognition && (
-            <div className="status-banner warning">
-              <AlertCircle size={16} />
-              <span>This browser does not support speech recognition.</span>
-            </div>
-          )}
+            {!browserSupportsSpeechRecognition && (
+              <div className="status-banner warning">
+                <AlertCircle size={16} />
+                <span>This browser does not support speech recognition.</span>
+              </div>
+            )}
 
-          {chatError && (
-            <div className="status-banner error">
-              <AlertCircle size={16} />
-              <span>{chatError}</span>
-            </div>
-          )}
+            {chatError && (
+              <div className="status-banner error">
+                <AlertCircle size={16} />
+                <span>{chatError}</span>
+              </div>
+            )}
 
-          <div className="input-field-wrapper">
-            <button
-              type="button"
-              className={`sign-btn ${isDetectingSign ? 'active' : ''}`}
-              onClick={toggleSignDetection}
-              title="Start Sign Language Detection"
-            >
-              {isDetectingSign ? <VideoOff size={22} /> : <Video size={22} />}
-            </button>
+            <div className="input-field-wrapper">
+              <button
+                type="button"
+                className={`sign-btn ${isDetectingSign ? 'active' : ''}`}
+                onClick={toggleSignDetection}
+                title="Start Sign Language Detection"
+              >
+                {isDetectingSign ? <VideoOff size={22} /> : <Video size={22} />}
+              </button>
 
-            <button
-              type="button"
-              className={`mic-btn ${listening ? 'listening' : ''}`}
-              onClick={() =>
-                listening
-                  ? SpeechRecognition.stopListening()
-                  : SpeechRecognition.startListening({ continuous: true, language: sourceLang })
-              }
-              disabled={!browserSupportsSpeechRecognition}
-              title={listening ? 'Stop voice input' : 'Start voice input'}
-            >
-              {listening ? <MicOff size={22} /> : <Mic size={22} />}
-            </button>
-
-            <input
-              type="text"
-              placeholder="Type or speak your message here..."
-              value={inputText}
-              onChange={(event) => updateDraft(event.target.value)}
-              onKeyDown={(event) => {
-                trackTypingTelemetry(event);
-                if (event.key === 'Enter') {
-                  handleSendMessage();
+              <button
+                type="button"
+                className={`mic-btn ${listening ? 'listening' : ''}`}
+                onClick={() =>
+                  listening
+                    ? SpeechRecognition.stopListening()
+                    : SpeechRecognition.startListening({ continuous: true, language: sourceLang })
                 }
-              }}
-            />
+                disabled={!browserSupportsSpeechRecognition}
+                title={listening ? 'Stop voice input' : 'Start voice input'}
+              >
+                {listening ? <MicOff size={22} /> : <Mic size={22} />}
+              </button>
 
-            <button type="button" className="send-btn" onClick={handleSendMessage} disabled={!inputText.trim() || isTranslating}>
-              <Send size={22} />
-            </button>
-          </div>
+              <input
+                type="text"
+                placeholder="Type or speak your message here..."
+                value={inputText}
+                onChange={(event) => updateDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  trackTypingTelemetry(event);
+                  if (event.key === 'Enter') {
+                    handleSendMessage();
+                  }
+                }}
+              />
 
-          <p className="support-hint">
-            Multimodal chat now keeps source and translated text together, uses better tone hints, and sends richer metadata for text, voice, and sign input.
-          </p>
-        </footer>
+              <button type="button" className="send-btn" onClick={handleSendMessage} disabled={!inputText.trim() || isTranslating}>
+                <Send size={22} />
+              </button>
+            </div>
+          </footer>
+        )}
       </div>
     </div>
   );

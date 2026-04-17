@@ -6,11 +6,11 @@ function Masthead() {
       <div className="row masthead-content">
         <div className="col-12 text-center">
           <h1 className="masthead-title animate__animated animate__fadeInDown">
-            Welcome to <span className="highlight">SignLingua</span>
+            Welcome to <span className="highlight">LinguaConnect</span>
           </h1>
           <div className="divider animate__animated animate__fadeIn animate__delay-1s" />
           <p className="masthead-subtitle animate__animated animate__fadeIn animate__delay-1s">
-            Real-time Translation and Tone Modification in Live Chat using Large Language Models with Multimodal Intelligence and Inclusive Communication Support.
+            Real Time Translation and Tone Modification in Live Chat using LLM with Multi Modal Intelligence and Inclusive Communication Support.
           </p>
           <div className="cta-container animate__animated animate__fadeInUp animate__delay-2s">
             <a className="cta-button" href="/sign-kit/chat">

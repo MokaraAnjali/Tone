@@ -7,25 +7,25 @@ import imgVideos from "../../Assets/videos.png";
 function Services() {
   const services = [
     {
-      title: "3D Avatar Converter",
+      title: "AI-Powered Chat Translation",
       description:
-        "Our 3D avatar converts your spoken or written sentences into Indian Sign Language hand signs in real-time. Speak into your mic or type your text and watch the avatar demonstrate the signs.",
+        "Real-time multilingual chat translation powered by advanced LLM. Communicate seamlessly across languages with intelligent tone modification and emotion intelligence for inclusive conversations.",
       image: imgConvert,
-      link: "/sign-kit/convert",
+      link: "/sign-kit/chat",
     },
     {
-      title: "Learn Sign Language",
+      title: "Multimodal Communication",
       description:
-        "Interactive learning platform where you can click on words and characters to see our 3D avatar demonstrate the corresponding signs. Build your ISL vocabulary at your own pace.",
+        "Experience next-generation chat with multimodal input support. Use text, voice, or sign language inputs with our AI system that adapts to your communication style and preferences.",
       image: imgLearnSign,
-      link: "/sign-kit/learn-sign",
+      link: "/sign-kit/chat",
     },
     {
-      title: "Sign Detection Practice",
+      title: "Inclusive Communication Hub",
       description:
-        "Practice your own hand signs with our ML-powered detection system. The system recognizes your signs and displays the corresponding words/characters, allowing you to frame complete sentences.",
+        "A comprehensive platform for accessible communication. Features real-time translation, adaptive signals for cognitive load, sarcasm detection, and relationship-aware tone adjustments.",
       image: imgVideos,
-      link: "/sign-kit/detect",
+      link: "/sign-kit/chat",
     },
   ];
 
@@ -40,14 +40,14 @@ function Services() {
             <div className="section-divider">
               <div className="divider-line"></div>
               <div className="divider-icon">
-                <i className="fas fa-hands"></i>
+                <i className="fas fa-comments"></i>
               </div>
               <div className="divider-line"></div>
             </div>
             <p className="section-description">
-              A comprehensive Indian Sign Language toolkit designed to empower
-              communication. Explore our carefully crafted features that make
-              working with ISL intuitive and enjoyable. We've wrapped everything
+              A comprehensive AI-powered communication toolkit designed to empower
+              inclusive conversations. Explore our carefully crafted features that make
+              multilingual and multimodal communication intuitive and enjoyable. We've wrapped everything
               you need in one beautiful package!
             </p>
           </div>

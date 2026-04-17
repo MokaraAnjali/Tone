@@ -646,24 +646,51 @@ def apply_tone_locally(text, tone):
 
     stripped = text.strip()
     if tone == "Professional":
-        refined = stripped.replace("can u", "could you").replace("help me", "assist me")
-        if not refined.lower().startswith(("please", "kindly", "dear team", "good day")):
+        # Make it formal, structured, business-like
+        refined = stripped
+        refined = refined.replace("can u", "could you").replace("help me", "assist me")
+        refined = refined.replace("I want", "I would like").replace("need to", "require")
+        refined = refined.replace("Hey", "Dear Team").replace("Hi", "Good day")
+        if not refined.lower().startswith(("please", "kindly", "dear team", "good day", "i would like")):
             refined = f"Please note: {refined}"
         if not refined.endswith((".", "!", "?")):
             refined += "."
-        return f"{refined} Thank you."
+        return f"{refined} Thank you for your attention."
+
     if tone == "Casual":
-        relaxed = stripped.replace("Hello", "Hey").replace("Greetings", "Hey").replace("I would like to", "I want to")
-        if not relaxed.lower().startswith(("hey", "hi")):
-            relaxed = f"Hey, {relaxed}"
+        # Make it relaxed, friendly, conversational
+        relaxed = stripped
+        relaxed = relaxed.replace("Hello", "Hey").replace("Greetings", "Hey")
+        relaxed = relaxed.replace("I would like to", "I wanna").replace("assist me", "help me out")
+        relaxed = relaxed.replace("Please note:", "Just so you know,")
+        relaxed = relaxed.replace("require", "need").replace("Thank you", "Thanks")
+        if not relaxed.lower().startswith(("hey", "hi", "yo")):
+            relaxed = f"Hey, {relaxed[0].lower() + relaxed[1:] if relaxed else relaxed}"
         if not relaxed.endswith(("!", ".")):
             relaxed += "!"
         return relaxed
+
     if tone == "Empathetic":
-        return f"I understand how this may feel. {stripped} I am here to help."
+        # Make it supportive, understanding, caring
+        empathetic = stripped
+        empathetic = empathetic.replace("I need", "I'm feeling that I need")
+        empathetic = empathetic.replace("Please", "I understand you might want to")
+        empathetic = empathetic.replace("Thank you", "I appreciate your help")
+        if not empathetic.lower().startswith(("i understand", "i can see", "i'm sorry")):
+            empathetic = f"I understand this might be important to you. {empathetic[0].lower() + empathetic[1:] if empathetic else empathetic}"
+        return f"{empathetic} I'm here to support you."
+
     if tone == "Inclusive":
-        updated = stripped.replace("guys", "everyone").replace("he or she", "they").replace("chairman", "chairperson")
-        return updated
+        # Make it accessible, diverse, considerate
+        inclusive = stripped
+        inclusive = inclusive.replace("guys", "everyone").replace("team", "colleagues")
+        inclusive = inclusive.replace("he or she", "they").replace("chairman", "chairperson")
+        inclusive = inclusive.replace("mankind", "humankind").replace("manpower", "workforce")
+        inclusive = inclusive.replace("Please note:", "For everyone's awareness:")
+        if not inclusive.lower().startswith(("everyone", "for everyone's", "let's ensure")):
+            inclusive = f"For everyone's benefit: {inclusive[0].lower() + inclusive[1:] if inclusive else inclusive}"
+        return inclusive
+
     return stripped
 
 
@@ -869,15 +896,23 @@ async def process_chat(request: ChatProcessRequest):
         adaptive_notes.append(f"Paralinguistic cues: {request.paralinguistic_signals}.")
 
     prompt = request.instruction or f"""
-    Act as an inclusive communication assistant.
-    Transform the following text to have a '{request.tone}' tone.
-    Ensure it uses inclusive language (gender-neutral, respectful).
-    Then, translate the resulting text from {source_language} to {target_language}.
+    Act as an expert communication assistant specializing in tone adaptation.
+    
+    First, transform the text to have a '{request.tone}' tone with these specific characteristics:
+    
+    - Professional: Formal, structured, business-like language. Use words like "please", "thank you", "assist", "require". Start with "Please note:" or similar.
+    - Casual: Relaxed, friendly, conversational. Use contractions, informal greetings like "Hey", exclamations, simpler words.
+    - Empathetic: Supportive, understanding, caring. Show emotional awareness, use phrases like "I understand", "I'm here to help".
+    - Inclusive: Accessible, diverse, considerate. Use gender-neutral language, inclusive terms like "everyone", "colleagues", "humankind".
+    
+    Then translate the transformed text from {source_language} to {target_language}.
+    
+    Additional adaptations:
     {' '.join(adaptive_notes)}
-
+    
     Text: {request.text}
-
-    Provide only the translated text in the response, written in {target_language}.
+    
+    Provide ONLY the final translated text in {target_language}, with no explanations or additional text.
     """
     
     try:
